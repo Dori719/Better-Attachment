@@ -294,7 +294,8 @@ function initialize() {
     const menu = document.getElementById('extensionsMenu');
     if (!menu) return;
 
-    const item = button('', 'list-group-item flex-container flexGap5 ba-menu-item');
+    const item = element('button', 'list-group-item flex-container flexGap5 ba-menu-item');
+    item.type = 'button';
     item.id = MENU_ID;
     item.title = 'Find and remove attachments from messages in the current chat';
     item.append(icon('fa-paperclip'), element('span', '', 'Message attachments'));
