@@ -1,0 +1,12 @@
+{
+    "display_name": "Better Attachment",
+    "loading_order": 20,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "Dori719",
+    "version": "1.0.0",
+    "homePage": "https://github.com/Dori719/Better-Attachment",
+    "minimum_client_version": "1.13.4"
+}

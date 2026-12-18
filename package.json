@@ -1,0 +1,14 @@
+{
+    "name": "sillytavern-better-attachment",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Select and remove attachments from SillyTavern chat messages.",
+    "scripts": {
+        "test": "node --test tests/attachments.test.js",
+        "check": "node --check index.js && node --check attachments.js"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}
