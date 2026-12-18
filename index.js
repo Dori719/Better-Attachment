@@ -1,4 +1,4 @@
-import { collectAttachments, formatSize, removeAttachments } from './attachments.js';
+import { collectAttachments, formatSize, getImageSource, removeAttachments } from './attachments.js';
 
 const MENU_ID = 'better_attachment_menu';
 const KIND_LABELS = { file: 'File', image: 'Image', video: 'Video', audio: 'Audio' };
@@ -35,6 +35,68 @@ function chatIdentity(context) {
 
 function isGenerating() {
     return generationActive;
+}
+
+async function showImagePreview(entry, source) {
+    const context = getContext();
+    const root = element('section', 'ba-manager ba-image-viewer');
+    const header = element('header', 'ba-header');
+    const heading = element('h3', 'ba-image-title', entry.name);
+    heading.id = 'ba-image-heading';
+    heading.title = entry.name;
+    header.append(heading, element('p', 'ba-metadata', `${entry.author} · Message #${entry.messageIndex}`));
+
+    const toolbar = element('div', 'ba-image-toolbar');
+    const dimensions = element('span', 'ba-metadata');
+    const zoom = button('Actual size (100%)', 'ba-image-zoom');
+    zoom.disabled = true;
+    zoom.setAttribute('aria-pressed', 'false');
+    toolbar.append(dimensions, zoom);
+
+    const stage = element('div', 'ba-image-stage');
+    stage.tabIndex = 0;
+    stage.setAttribute('role', 'region');
+    stage.setAttribute('aria-label', 'Image preview. In actual size, scroll to see the full image.');
+    stage.setAttribute('aria-busy', 'true');
+    const image = element('img', 'ba-full-image');
+    image.alt = entry.name;
+    image.decoding = 'async';
+    image.hidden = true;
+    const state = element('p', 'ba-image-state', 'Loading image…');
+    state.setAttribute('role', 'status');
+    stage.append(image, state);
+    root.append(header, toolbar, stage);
+
+    image.addEventListener('load', () => {
+        dimensions.textContent = `${image.naturalWidth} × ${image.naturalHeight}`;
+        stage.setAttribute('aria-busy', 'false');
+        state.hidden = true;
+        image.hidden = false;
+        zoom.disabled = false;
+    });
+    image.addEventListener('error', () => {
+        stage.setAttribute('aria-busy', 'false');
+        state.textContent = 'This image could not be loaded. The file may be missing or unavailable.';
+        state.hidden = false;
+        image.hidden = true;
+        zoom.disabled = true;
+    });
+    zoom.addEventListener('click', () => {
+        const actualSize = stage.classList.toggle('ba-actual-size');
+        zoom.textContent = actualSize ? 'Fit to window' : 'Actual size (100%)';
+        zoom.setAttribute('aria-pressed', String(actualSize));
+        stage.scrollTo(0, 0);
+    });
+
+    const popup = new context.Popup(root, context.POPUP_TYPE.TEXT, '', {
+        wide: true,
+        okButton: 'Back to attachments',
+    });
+    popup.dlg.classList.add('ba-popup', 'ba-image-popup');
+    popup.dlg.setAttribute('aria-labelledby', heading.id);
+    const shown = popup.show();
+    image.src = source;
+    await shown;
 }
 
 async function openAttachmentManager() {
@@ -154,7 +216,8 @@ async function openAttachmentManager() {
                 lastMessageIndex = entry.messageIndex;
             }
 
-            const row = element('label', 'ba-attachment');
+            const row = element('div', 'ba-attachment');
+            const choice = element('label', 'ba-attachment-choice');
             const checkbox = element('input');
             checkbox.type = 'checkbox';
             checkbox.setAttribute('aria-label', `Select ${entry.name}, message ${entry.messageIndex}`);
@@ -169,7 +232,38 @@ async function openAttachmentManager() {
             name.title = entry.name;
             const metadata = [KIND_LABELS[entry.kind], formatSize(entry.size)].filter(Boolean).join(' · ');
             details.append(name, element('span', 'ba-metadata', metadata));
-            row.append(checkbox, icon(KIND_ICONS[entry.kind]), details);
+            choice.append(checkbox, icon(KIND_ICONS[entry.kind]), details);
+            row.append(choice);
+            const imageSource = getImageSource(entry);
+            if (imageSource) {
+                const preview = button('', 'ba-preview');
+                preview.title = 'View full image';
+                preview.setAttribute('aria-label', `View image ${entry.name}, message ${entry.messageIndex}`);
+                const thumbnail = element('img', 'ba-thumbnail');
+                thumbnail.alt = '';
+                thumbnail.loading = 'lazy';
+                thumbnail.decoding = 'async';
+                const fallback = icon('fa-image');
+                fallback.hidden = true;
+                thumbnail.addEventListener('error', () => {
+                    thumbnail.hidden = true;
+                    fallback.hidden = false;
+                });
+                thumbnail.src = imageSource;
+                preview.append(thumbnail, fallback, element('span', '', 'View'));
+                preview.addEventListener('click', async () => {
+                    try {
+                        await showImagePreview(entry, imageSource);
+                    } catch (error) {
+                        console.error('[Better Attachment]', error);
+                        status.textContent = 'Could not open the image preview. Try again.';
+                        status.classList.add('ba-error');
+                    } finally {
+                        if (preview.isConnected) preview.focus({ preventScroll: true });
+                    }
+                });
+                row.append(preview);
+            }
             group.append(row);
         }
         list.replaceChildren(fragment);
@@ -294,11 +388,19 @@ function initialize() {
     const menu = document.getElementById('extensionsMenu');
     if (!menu) return;
 
-    const item = element('button', 'list-group-item flex-container flexGap5 ba-menu-item');
-    item.type = 'button';
+    // Match native wand entries so themes and WebViews cannot add a button surface.
+    const item = element('div', 'list-group-item flex-container flexGap5 ba-menu-item');
+    item.setAttribute('role', 'button');
+    item.tabIndex = 0;
     item.id = MENU_ID;
     item.title = 'Find and remove attachments from messages in the current chat';
-    item.append(icon('fa-paperclip'), element('span', '', 'Message attachments'));
+    item.append(icon('fa-paperclip extensionsMenuExtensionButton'), element('span', '', 'Message attachments'));
+    item.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) item.click();
+    });
     item.addEventListener('click', () => {
         openAttachmentManager().catch(error => {
             console.error('[Better Attachment]', error);

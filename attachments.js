@@ -78,6 +78,24 @@ export function collectAttachments(chat) {
     return entries;
 }
 
+/** Use the original image URL so local host resources and animated images still work. */
+export function getImageSource(entry) {
+    if (typeof entry?.url !== 'string' || !entry.url.trim()) return null;
+    const source = entry.url.trim();
+    let url;
+    try {
+        url = new URL(source, 'https://attachment.invalid/');
+    } catch {
+        return null;
+    }
+    if (url.protocol === 'data:') return /^data:image\//i.test(source) ? source : null;
+    if (!['http:', 'https:', 'blob:'].includes(url.protocol)) return null;
+    const types = [entry.value?.type, entry.value?.mimeType, entry.value?.mime_type];
+    const isImage = entry.kind === 'image' || types.some(type => attachmentKind(type) === 'image')
+        || /\.(avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(url.pathname);
+    return isImage ? source : null;
+}
+
 function entryIsCurrent(chat, entry) {
     if (chat[entry.messageIndex] !== entry.message || entry.message.extra !== entry.extra
         || entry.message.swipe_id !== entry.swipeId) return false;

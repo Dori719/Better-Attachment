@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collectAttachments, formatSize, removeAttachments } from '../attachments.js';
+import { collectAttachments, formatSize, getImageSource, removeAttachments } from '../attachments.js';
 
 const file = (name = 'notes.txt', url = `/user/files/${name}`) => ({ name, url, size: 2048 });
 const media = (url, type = 'image') => ({ url, type });
@@ -160,4 +160,25 @@ test('formats attachment sizes without inventing missing sizes', () => {
     assert.equal(formatSize(0), '0 B');
     assert.equal(formatSize(1024), '1 KB');
     assert.equal(formatSize(1024 ** 2), '1 MB');
+});
+
+test('previews modern, legacy, and image file attachments without changing their removal kind', () => {
+    const chat = [message({ media: [media('/user/images/no-extension', 'image')], image: '/legacy.webp', files: [file('photo.png', '/user/files/photo.PNG?download=1'), { ...file('upload', '/opaque-resource'), mimeType: 'image/jpeg' }, file()] })];
+    const entries = collectAttachments(chat);
+    assert.deepEqual(entries.map(getImageSource), ['/user/files/photo.PNG?download=1', '/opaque-resource', null, '/user/images/no-extension', '/legacy.webp']);
+    assert.deepEqual(entries.map(entry => entry.kind), ['file', 'file', 'file', 'image', 'image']);
+});
+
+test('preserves original inline, blob, encoded, and remote image sources', () => {
+    for (const url of ['data:image/gif;base64,R0lGODlh', 'blob:https://example.com/image-id', '/user/images/a%20b.png', 'https://example.com/photo.webp?token=abc#view']) {
+        assert.equal(getImageSource({ kind: 'image', url }), url);
+    }
+});
+
+test('does not try to preview non-images, missing URLs, or executable URL schemes', () => {
+    for (const url of [null, undefined, '', '  ', 'javascript:alert(1)', 'file:///photo.png', 'data:text/html,<script>alert(1)</script>']) {
+        assert.equal(getImageSource({ kind: 'image', url }), null);
+    }
+    assert.equal(getImageSource({ kind: 'video', url: '/movie.mp4' }), null);
+    assert.equal(getImageSource({ kind: 'file', url: '/report.pdf' }), null);
 });

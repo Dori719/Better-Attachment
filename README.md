@@ -25,6 +25,8 @@ Reload SillyTavern after installation.
 
 Selections stay selected when filtered out; the selection count tells you how many are hidden. **Clear selection** clears every selection. Closing the popup without clicking Remove makes no changes.
 
+Images have a thumbnail and a **View** button. Open one to see the full image in a popup, then use **Actual size (100%)** to inspect details by scrolling or **Fit to window** to see the whole image. **Back to attachments** returns to the list with your selections intact. Viewing an image does not select it for removal.
+
 Supports files, images, video, and audio in modern attachment lists, plus older single-file/image/video fields and image swipes. It scans the entire current chat, including messages that are not currently visible. Message numbers match SillyTavern's zero-based message IDs.
 
 Removal edits attachment data on the messages and their active swipe copies. Message text stays intact, and uploaded files stay on the server so that other chats can still use them. Inactive alternative message swipes, Markdown/HTML embedded in message text, and Data Bank attachments are outside this extension's scope.

@@ -1,15 +1,8 @@
-#extensionsMenu .ba-menu-item {
-    appearance: none;
-    width: 100%;
-    margin: 0;
-    padding: 5px;
-    border: 0;
-    border-radius: 0;
+#extensionsMenu .ba-menu-item,
+#extensionsMenu .ba-menu-item:is(:hover, :active, :focus) {
     background: none;
     box-shadow: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .ba-popup {
@@ -208,6 +201,16 @@
     cursor: pointer;
 }
 
+.ba-attachment-choice {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+    min-height: 2.4rem;
+    cursor: pointer;
+}
+
 .ba-attachment:hover {
     background: var(--ba-tint);
 }
@@ -225,7 +228,7 @@
     cursor: inherit;
 }
 
-.ba-attachment > i {
+.ba-attachment-choice > i {
     flex: 0 0 1.25rem;
     color: var(--ba-muted);
     text-align: center;
@@ -242,6 +245,103 @@
 .ba-name {
     overflow-wrap: anywhere;
     line-height: 1.4;
+}
+
+.ba-manager .ba-preview {
+    display: flex;
+    flex: 0 0 5rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 5rem;
+    padding: 0.25rem;
+    filter: none;
+    font-size: 0.8em;
+}
+
+.ba-thumbnail {
+    display: block;
+    width: 100%;
+    height: 3.5rem;
+    object-fit: contain;
+}
+
+.ba-popup.ba-image-popup {
+    width: min(1100px, calc(100dvw - 2em));
+    height: min(900px, calc(100dvh - 2em));
+    min-height: 0;
+}
+
+.ba-image-popup .popup-body,
+.ba-image-popup .popup-content {
+    min-height: 0;
+}
+
+.ba-image-popup .popup-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.ba-image-viewer {
+    flex: 1;
+    min-height: 0;
+}
+
+.ba-image-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.ba-image-viewer .ba-header .ba-metadata {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ba-image-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.ba-image-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--ba-tint);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ba-line) transparent;
+}
+
+.ba-full-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+}
+
+.ba-actual-size .ba-full-image {
+    width: auto;
+    height: auto;
+}
+
+.ba-image-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    color: var(--ba-muted);
+    text-align: center;
 }
 
 .ba-empty {
@@ -283,6 +383,7 @@
 }
 
 .ba-manager :is(button, input, select):focus-visible,
+.ba-image-stage:focus-visible,
 #extensionsMenu .ba-menu-item:focus-visible {
     outline: 2px solid var(--SmartThemeQuoteColor);
     outline-offset: 3px;
